@@ -1,0 +1,25 @@
+{
+  "name": "nittt-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "export": "node scripts/export-manipulations.js",
+    "count-tokens": "node scripts/count-tokens.js",
+    "sync-prompt": "node scripts/sync-prompt.js",
+    "sync-frontend": "node scripts/sync-frontend.js",
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.91.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "gray-matter": "^4.0.3",
+    "multer": "^2.1.1"
+  }
+}

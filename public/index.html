@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Нить — Разбор ситуации</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --cream: #F5EFE6;
+    --cream-light: #FAF6EE;
+    --cream-2: #EDE6D9;
+    --cream-3: #E5DCCB;
+    --graphite: #2A2520;
+    --graphite-soft: #3D3631;
+    --graphite-mute: #6B645C;
+    --bordo: #5C1F1F;
+    --bordo-soft: #6E2E2E;
+    --thread: #B84847;
+    --thread-light: #C8302F;
+    --olive: #8B8970;
+  }
+  html, body {
+    background: var(--cream-2);
+    color: var(--graphite);
+    margin: 0;
+    height: 100%;
+  }
+  body {
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .font-display { font-family: 'Cormorant Garamond', serif; font-weight: 300; letter-spacing: -0.01em; }
+  .font-display-i { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; }
+  .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* === Chat column frame === */
+  .page {
+    max-width: 640px;
+    margin: 0 auto;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--cream);
+    border-left: 1px solid rgba(60, 25, 25, 0.12);
+    border-right: 1px solid rgba(60, 25, 25, 0.12);
+    position: relative;
+    overflow: hidden;
+  }
+  @media (max-width: 660px) {
+    .page { border-left: none; border-right: none; }
+  }
+
+  /* === Top bar === */
+  .top-bar {
+    height: 64px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(60, 25, 25, 0.18);
+    background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--graphite-soft);
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    padding: 0;
+  }
+  .icon-btn:hover { background: rgba(184, 72, 71, 0.06); border-color: var(--bordo); color: var(--bordo); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .brand-top {
+    display: flex; align-items: end; gap: 4px;
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300; font-size: 26px;
+    letter-spacing: -0.01em; line-height: 1;
+    user-select: none;
+  }
+  .brand-top svg { margin-bottom: 5px; }
+
+  /* === Canvas (greeting OR chat) === */
+  .canvas {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(60, 25, 25, 0.22) transparent;
+  }
+  .canvas::-webkit-scrollbar { width: 4px; }
+  .canvas::-webkit-scrollbar-track { background: transparent; }
+  .canvas::-webkit-scrollbar-thumb {
+    background: rgba(60, 25, 25, 0.22);
+    border-radius: 999px;
+  }
+  .canvas::-webkit-scrollbar-thumb:hover { background: rgba(60, 25, 25, 0.36); }
+  .canvas::-webkit-scrollbar-button { display: none; height: 0; }
+  .canvas.empty {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px 24px 220px;
+  }
+  .canvas.has-chat {
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 18px 18px 160px;
+    gap: 14px;
+  }
+  .greeting {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic; font-weight: 300;
+    font-size: clamp(28px, 5.4vw, 42px);
+    line-height: 1.18; letter-spacing: -0.005em;
+    color: var(--graphite-soft);
+    max-width: 540px; margin: 0;
+  }
+
+  /* === Chat messages === */
+  .msg-user {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 4px;
+  }
+  .msg-user-bubble {
+    background: var(--cream-3);
+    color: var(--graphite);
+    padding: 10px 18px;
+    border-radius: 22px;
+    max-width: 84%;
+    font-size: 15px;
+    line-height: 1.45;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+  }
+
+  .ai-thinking {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 2px;
+    color: var(--graphite-mute);
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  .ai-response {
+    display: flex; flex-direction: column;
+    gap: 10px;
+    padding: 4px 2px 0;
+  }
+  .ai-response-text {
+    font-family: 'Inter', sans-serif;
+    font-size: 15.5px;
+    color: var(--graphite);
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .ai-actions {
+    display: flex; gap: 4px;
+    margin-top: 2px;
+  }
+  .ai-actions button {
+    width: 30px; height: 30px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--graphite-mute);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0;
+    transition: color 0.2s ease, background 0.2s ease;
+  }
+  .ai-actions button:hover { color: var(--bordo); background: rgba(184, 72, 71, 0.07); }
+  .ai-actions button.copied { color: var(--thread); }
+  .ai-actions button svg { width: 15px; height: 15px; }
+
+  .ai-disclaimer {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--graphite-mute);
+    line-height: 1.4;
+  }
+
+  /* === Thread-knot indicator === */
+  .yarn-ball {
+    width: 24px; height: 24px;
+    flex-shrink: 0;
+    color: var(--thread);
+    display: inline-flex;
+    align-items: center; justify-content: center;
+  }
+  .yarn-ball svg { width: 100%; height: 100%; display: block; }
+  /* Static (disclaimer): knot fully tied. */
+  .yarn-ball svg path {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+  }
+  /* Thinking: continuous tie↔untie, no dwell. */
+  .yarn-ball.spinning svg path {
+    animation: thread-knot 3.2s linear infinite;
+  }
+  @keyframes thread-knot {
+    from { stroke-dashoffset: 100; }   /* untied (invisible) */
+    to   { stroke-dashoffset: -100; }  /* tied at midpoint, untied again at end */
+  }
+
+  /* === Bottom dock === */
+  .dock {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 14px 18px 18px;
+    display: flex; flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .dock > * { pointer-events: auto; }
+  .dock::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(245, 239, 230, 0) 0%, rgba(245, 239, 230, 0.78) 38%, rgba(245, 239, 230, 0.92) 100%);
+    pointer-events: none;
+    z-index: -1;
+  }
+  /* Input pill */
+  .input-pill {
+    width: 100%;
+    max-width: 720px;
+    background: rgba(250, 246, 238, 0.62);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgba(60, 25, 25, 0.16);
+    border-radius: 24px;
+    padding: 14px 14px 12px;
+    box-shadow:
+      0 6px 18px -10px rgba(40, 30, 28, 0.22),
+      0 0 0 1px rgba(255, 255, 255, 0.45) inset;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, padding 0.25s ease, background 0.25s ease;
+  }
+  .input-pill:focus-within {
+    background: rgba(250, 246, 238, 0.78);
+    border-color: rgba(60, 25, 25, 0.32);
+    box-shadow:
+      0 8px 22px -10px rgba(40, 30, 28, 0.26),
+      0 0 0 1px rgba(255, 255, 255, 0.55) inset;
+  }
+  .input-pill.bar-mode { padding: 6px; }
+
+  .message-input {
+    width: 100%;
+    background: transparent;
+    border: none; outline: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    color: var(--graphite);
+    padding: 6px 8px 12px;
+    resize: none;
+    min-height: 24px; max-height: 200px;
+    line-height: 1.45;
+    box-sizing: border-box;
+    display: block;
+  }
+  .message-input::placeholder { color: var(--graphite-mute); opacity: 0.65; }
+
+  .pill-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 2px 0;
+  }
+  .round-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(60, 25, 25, 0.2);
+    background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--graphite-soft);
+    padding: 0;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  }
+  .round-btn:hover { background: rgba(184, 72, 71, 0.06); border-color: var(--bordo); color: var(--bordo); }
+  .round-btn:disabled,
+  .round-btn:disabled:hover {
+    background: rgba(60, 25, 25, 0.04);
+    border-color: rgba(60, 25, 25, 0.10);
+    color: rgba(60, 25, 25, 0.28);
+    cursor: not-allowed;
+  }
+  .round-btn svg { width: 18px; height: 18px; }
+  .pill-actions { display: flex; align-items: center; gap: 8px; }
+  .round-btn.send-on {
+    background: var(--thread);
+    border-color: var(--thread);
+    color: var(--cream);
+  }
+  .round-btn.send-on:hover {
+    background: var(--bordo);
+    border-color: var(--bordo);
+    color: var(--cream);
+  }
+  .round-btn.send-off {
+    background: rgba(60, 25, 25, 0.04);
+    border-color: rgba(60, 25, 25, 0.10);
+    color: rgba(60, 25, 25, 0.28);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+  .round-btn.send-off:hover {
+    background: rgba(60, 25, 25, 0.04);
+    border-color: rgba(60, 25, 25, 0.10);
+    color: rgba(60, 25, 25, 0.28);
+  }
+  .plus-rotate { transform: rotate(45deg); }
+
+  /* Recording / transcribing bar */
+  .rec-bar { display: flex; align-items: center; gap: 12px; padding: 0 4px; height: 44px; }
+  .rec-side-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; padding: 0;
+    transition: background 0.2s ease;
+  }
+  .rec-side-btn svg { width: 14px; height: 14px; }
+  .rec-cancel { background: var(--graphite); color: var(--cream); }
+  .rec-cancel:hover { background: #1f1b17; }
+  .rec-confirm { background: var(--bordo); color: var(--cream); }
+  .rec-confirm:hover { background: var(--bordo-soft); }
+
+  .rec-mid { flex: 1; height: 36px; display: flex; align-items: center; overflow: hidden; min-width: 0; }
+  .rec-waveform { flex: 1; height: 36px; display: flex; align-items: center; }
+  .rec-waveform svg { width: 100%; height: 100%; overflow: hidden; display: block; }
+  .rec-timer {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--graphite-mute);
+    min-width: 36px; text-align: right; flex-shrink: 0;
+    margin-left: 8px; letter-spacing: 0.05em;
+  }
+  .rec-transcribing { flex: 1; text-align: center; font-size: 14px; color: var(--graphite-mute); font-weight: 500; letter-spacing: 0.01em; }
+  .rec-spinner {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 2px solid rgba(92, 31, 31, 0.18);
+    border-top-color: var(--bordo);
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0; box-sizing: border-box;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Scroll-to-bottom floating button */
+  .scroll-down-btn {
+    position: absolute;
+    left: 50%;
+    bottom: 137px;
+    transform: translateX(-50%) translateY(6px);
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(60, 25, 25, 0.16);
+    background: rgba(250, 246, 238, 0.55);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    color: var(--graphite-soft);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0;
+    box-shadow: 0 4px 14px -6px rgba(40, 30, 28, 0.22);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    z-index: 25;
+  }
+  .scroll-down-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  .scroll-down-btn:hover {
+    background: rgba(250, 246, 238, 0.85);
+    border-color: var(--bordo);
+    color: var(--bordo);
+  }
+  .scroll-down-btn svg { width: 16px; height: 16px; }
+
+  /* Bottom sheet (+ menu) */
+  .plus-wrap { position: relative; }
+  .sheet-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(40, 30, 28, 0.42);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.28s cubic-bezier(.4,0,.2,1);
+    z-index: 80;
+  }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet-panel {
+    position: fixed; left: 50%; bottom: 0;
+    width: 100%; max-width: 640px;
+    transform: translateX(-50%) translateY(100%);
+    z-index: 90;
+    background: var(--cream-light);
+    border-top: 1px solid rgba(60, 25, 25, 0.22);
+    border-radius: 24px 24px 0 0;
+    padding: 14px 18px 28px;
+    box-shadow: 0 -22px 50px -18px rgba(40, 30, 28, 0.35);
+    transition: transform 0.32s cubic-bezier(.4,0,.2,1);
+  }
+  .sheet-panel.open { transform: translateX(-50%) translateY(0); }
+  .sheet-grab { width: 38px; height: 4px; background: rgba(60, 25, 25, 0.18); border-radius: 999px; margin: 0 auto 14px; }
+  .sheet-header { position: relative; display: flex; align-items: center; justify-content: center; height: 36px; margin-bottom: 18px; }
+  .sheet-close {
+    position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(60, 25, 25, 0.22);
+    background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--graphite-soft); padding: 0;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .sheet-close:hover { background: var(--bordo); border-color: var(--bordo); color: var(--cream); }
+  .sheet-close svg { width: 14px; height: 14px; }
+  .sheet-title { font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 500; color: var(--graphite); letter-spacing: -0.005em; }
+  .sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; margin: 0 auto; }
+  .sheet-tile {
+    background: var(--cream);
+    border: 1px solid rgba(60, 25, 25, 0.16);
+    border-radius: 16px;
+    padding: 22px 14px 18px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+    color: var(--graphite); font-family: 'Inter', sans-serif;
+    text-align: center; min-height: 110px;
+  }
+  .sheet-tile:hover { background: rgba(184, 72, 71, 0.05); border-color: rgba(60, 25, 25, 0.36); transform: translateY(-1px); }
+  .sheet-tile .tile-icon { color: var(--bordo); display: flex; align-items: center; justify-content: center; }
+  .sheet-tile .tile-icon svg { width: 26px; height: 26px; }
+  .sheet-tile .tile-label { font-size: 14px; font-weight: 500; line-height: 1.25; max-width: 140px; }
+</style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+
+const { useState, useEffect, useRef } = React;
+
+const I = {
+  Menu: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+      <path d="M4 7h16M4 12h12M4 17h8" />
+    </svg>
+  ),
+  Plus: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  ),
+  Mic: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="3" width="6" height="12" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v3" />
+    </svg>
+  ),
+  Send: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 19V5M5 12l7-7 7 7" />
+    </svg>
+  ),
+  Stop: () => (
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <rect x="7" y="7" width="10" height="10" rx="2" />
+    </svg>
+  ),
+  X: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <path d="M6 6 L18 18 M18 6 L6 18" />
+    </svg>
+  ),
+  Check: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12l5 5L20 7" />
+    </svg>
+  ),
+  AudioFile: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <path d="M9 14v3a2 2 0 1 0 2 2v-7l4 1.5" />
+    </svg>
+  ),
+  Image: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.5" />
+      <path d="M21 16l-4.5-5L9 19" />
+    </svg>
+  ),
+  Profile: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="9" r="3.4" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  ),
+  Copy: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="8" y="8" width="13" height="13" rx="2.4" />
+      <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+    </svg>
+  ),
+  Regen: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12a9 9 0 1 1-3.2-6.9" />
+      <path d="M21 4v5h-5" />
+    </svg>
+  ),
+  Infinity: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z" />
+    </svg>
+  ),
+  ArrowDown: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 5v14M6 13l6 6 6-6" />
+    </svg>
+  ),
+  YarnBall: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path
+        pathLength="100"
+        d="M 3 13 Q 6 13 8 11 Q 11 8 14 11 Q 17 14 13 13 Q 9 12 12 9 Q 16 7 18 11 Q 20 14 21 13" />
+    </svg>
+  )
+};
+
+/* Waveform path computation (recording).
+   Smooth quadratic curves through neighbour-smoothed points,
+   strictly clamped inside the bar. */
+function computeThreadPath(analyser, level, timeMs, width, height) {
+  const cy = height / 2;
+  const margin = 3;
+  const usable = (height / 2) - margin;
+  const points = [];
+  if (analyser) {
+    const buf = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(buf);
+    const count = Math.min(80, Math.max(36, Math.floor(width / 5)));
+    const perBin = Math.max(1, Math.floor(buf.length / count));
+    for (let i = 0; i < count; i++) {
+      const x = (i / (count - 1)) * width;
+      let peak = 0;
+      const start = i * perBin;
+      const end = Math.min(buf.length, start + perBin);
+      for (let j = start; j < end; j++) {
+        const dev = buf[j] - 128;
+        if (Math.abs(dev) > Math.abs(peak)) peak = dev;
+      }
+      let v = peak / 128;
+      v *= 3.4;
+      if (v > 1) v = 1; else if (v < -1) v = -1;
+      let y = cy + v * usable;
+      if (y < margin) y = margin;
+      else if (y > height - margin) y = height - margin;
+      points.push([x, y]);
+    }
+  } else {
+    for (let x = 0; x <= width; x += 4) {
+      const p1 = (timeMs / 110) + x / 18;
+      const p2 = (timeMs / 240) + x / 44;
+      const p3 = (timeMs / 70)  + x / 9;
+      const shape = Math.sin(p1) * 0.55 + Math.sin(p2) * 0.30 + Math.sin(p3) * 0.18;
+      let y = cy + shape * usable * Math.max(0.08, level);
+      if (y < margin) y = margin;
+      else if (y > height - margin) y = height - margin;
+      points.push([x, y]);
+    }
+  }
+  if (points.length === 0) return 'M 0 ' + cy + ' L ' + width + ' ' + cy;
+  const ys = points.map(p => p[1]);
+  const smoothed = ys.slice();
+  for (let i = 1; i < ys.length - 1; i++) {
+    smoothed[i] = ys[i - 1] * 0.25 + ys[i] * 0.5 + ys[i + 1] * 0.25;
+  }
+  for (let i = 0; i < points.length; i++) points[i][1] = smoothed[i];
+  let d = 'M ' + points[0][0].toFixed(1) + ' ' + points[0][1].toFixed(2);
+  for (let i = 1; i < points.length; i++) {
+    const [px, py] = points[i - 1];
+    const [cxx, cyy] = points[i];
+    const mx = (px + cxx) / 2;
+    const my = (py + cyy) / 2;
+    d += ' Q ' + px.toFixed(1) + ' ' + py.toFixed(2) + ' ' + mx.toFixed(1) + ' ' + my.toFixed(2);
+  }
+  const last = points[points.length - 1];
+  d += ' T ' + last[0].toFixed(1) + ' ' + last[1].toFixed(2);
+  return d;
+}
+
+// Relative paths — same origin as the page itself.
+// Works in dev (when backend serves this file from public/) and in prod (nittt.ru).
+const API_URL = '/api/analyze';
+const TRANSCRIBE_URL = '/api/transcribe';
+
+function App() {
+  const [text, setText] = useState('');
+  const [plusOpen, setPlusOpen] = useState(false);
+
+  // recording state
+  const [mode, setMode] = useState('idle'); // 'idle' | 'recording' | 'transcribing'
+  const [recordingTime, setRecordingTime] = useState(0);
+
+  // chat state
+  // history is the list of completed exchanges (ordered chronologically)
+  // each exchange: { user: string, response: string }
+  const [history, setHistory] = useState([]);
+  // active exchange — what's in flight right now
+  // phase: 'none' | 'thinking' | 'typing' | 'done'
+  const [activeUser, setActiveUser] = useState(null);
+  const [activeResponse, setActiveResponse] = useState('');
+  const [phase, setPhase] = useState('none');
+  const [copied, setCopied] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
+
+  const inputRef = useRef(null);
+  const plusRef = useRef(null);
+  const pathRef = useRef(null);
+  const waveSvgRef = useRef(null);
+  const chatScrollRef = useRef(null);
+  const audioInputRef = useRef(null);
+  const imageInputRef = useRef(null);
+
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const audioMimeRef = useRef('audio/webm');
+  const audioContextRef = useRef(null);
+  const analyserRef = useRef(null);
+  const streamRef = useRef(null);
+  const startTimeRef = useRef(0);
+  const audioLevelRef = useRef(0);
+  const rafRef = useRef(0);
+  const thinkingTimerRef = useRef(0);
+  const abortControllerRef = useRef(null);
+
+  // Auto-resize textarea
+  useEffect(() => {
+    if (mode !== 'idle') return;
+    const ta = inputRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 200) + 'px';
+  }, [text, mode]);
+
+  // Esc closes the bottom sheet
+  useEffect(() => {
+    if (!plusOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setPlusOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [plusOpen]);
+
+  // Auto-scroll the canvas to bottom when chat content updates,
+  // but only if the user is already near the bottom (don't yank them
+  // away while they're reading earlier messages).
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distanceFromBottom < 120) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [history.length, activeUser, activeResponse, phase]);
+
+  // Track scroll position to toggle the floating "scroll to bottom" button
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (!el) return;
+    const evaluate = () => {
+      const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      setShowScrollDown(distanceFromBottom > 80);
+    };
+    evaluate();
+    el.addEventListener('scroll', evaluate, { passive: true });
+    window.addEventListener('resize', evaluate);
+    return () => {
+      el.removeEventListener('scroll', evaluate);
+      window.removeEventListener('resize', evaluate);
+    };
+  }, [history.length, activeUser, activeResponse, phase]);
+
+  const scrollChatToBottom = () => {
+    const el = chatScrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  };
+
+  // Recording animation loop
+  useEffect(() => {
+    if (mode !== 'recording') return;
+    const tick = () => {
+      const elapsedMs = Date.now() - startTimeRef.current;
+      const elapsedSec = elapsedMs / 1000;
+      setRecordingTime(elapsedSec);
+
+      if (analyserRef.current) {
+        const buf = new Uint8Array(analyserRef.current.fftSize);
+        analyserRef.current.getByteTimeDomainData(buf);
+        let sumSq = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128;
+          sumSq += v * v;
+        }
+        const rms = Math.sqrt(sumSq / buf.length);
+        const target = Math.min(1, Math.pow(rms * 6, 0.55));
+        const cur = audioLevelRef.current;
+        audioLevelRef.current = cur + (target - cur) * (target > cur ? 0.6 : 0.18);
+      } else {
+        const t = elapsedMs;
+        const targetMock = 0.42 + 0.42 * Math.abs(Math.sin(t / 220)) + 0.18 * Math.abs(Math.sin(t / 95));
+        const cur = audioLevelRef.current;
+        audioLevelRef.current = cur + (targetMock - cur) * 0.25;
+      }
+
+      if (pathRef.current && waveSvgRef.current) {
+        const rect = waveSvgRef.current.getBoundingClientRect();
+        const w = rect.width || 300;
+        const h = rect.height || 36;
+        pathRef.current.setAttribute('d', computeThreadPath(analyserRef.current, audioLevelRef.current, elapsedMs, w, h));
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== 'recording') return;
+    const svg = waveSvgRef.current;
+    if (!svg) return;
+    const setVB = () => {
+      const r = svg.getBoundingClientRect();
+      svg.setAttribute('viewBox', '0 0 ' + (r.width || 300) + ' ' + (r.height || 36));
+    };
+    setVB();
+    window.addEventListener('resize', setVB);
+    return () => window.removeEventListener('resize', setVB);
+  }, [mode]);
+
+  // Cleanup on unmount
+  useEffect(() => () => {
+    if (thinkingTimerRef.current) clearTimeout(thinkingTimerRef.current);
+  }, []);
+
+  /* ============== RECORDING ============== */
+  const stopAudioGraph = () => {
+    streamRef.current?.getTracks().forEach(t => t.stop());
+    streamRef.current = null;
+    if (audioContextRef.current) {
+      try { audioContextRef.current.close(); } catch (e) {}
+    }
+    audioContextRef.current = null;
+    analyserRef.current = null;
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try { mediaRecorderRef.current.stop(); } catch (e) {}
+    }
+    mediaRecorderRef.current = null;
+  };
+
+  // POST audio Blob to backend Whisper proxy. Returns transcribed text or throws.
+  const transcribeBlob = async (blob, filename) => {
+    const fd = new FormData();
+    fd.append('audio', blob, filename);
+    const res = await fetch(TRANSCRIBE_URL, { method: 'POST', body: fd });
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      throw new Error('HTTP ' + res.status + (errBody ? ': ' + errBody : ''));
+    }
+    const data = await res.json();
+    return (data.text || '').trim();
+  };
+
+  const startRecording = async () => {
+    setPlusOpen(false);
+    startTimeRef.current = Date.now();
+    setRecordingTime(0);
+    audioLevelRef.current = 0;
+    audioChunksRef.current = [];
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      // Pick a MIME the browser actually supports. Whisper accepts webm/opus, mp4/aac, ogg.
+      const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+      const mime = candidates.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+      audioMimeRef.current = mime || 'audio/webm';
+
+      const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = rec;
+      rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunksRef.current.push(e.data); };
+      rec.start();
+
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioContextRef.current = new Ctx();
+      const source = audioContextRef.current.createMediaStreamSource(stream);
+      analyserRef.current = audioContextRef.current.createAnalyser();
+      analyserRef.current.fftSize = 256;
+      source.connect(analyserRef.current);
+    } catch (err) {
+      console.warn('Mic unavailable:', err.message);
+      alert('Не удалось получить доступ к микрофону. Проверь разрешения в браузере.');
+      setMode('idle');
+      return;
+    }
+    setMode('recording');
+  };
+
+  const cancelRecording = () => {
+    audioChunksRef.current = [];
+    stopAudioGraph();
+    setMode('idle');
+    setRecordingTime(0);
+    audioLevelRef.current = 0;
+  };
+
+  // Stop recorder, await final dataavailable, send blob to /api/transcribe,
+  // append the returned text into the textarea.
+  const finishRecording = async () => {
+    const rec = mediaRecorderRef.current;
+    setMode('transcribing');
+
+    let blob;
+    try {
+      if (rec && rec.state !== 'inactive') {
+        await new Promise((resolve) => {
+          rec.addEventListener('stop', resolve, { once: true });
+          try { rec.stop(); } catch (e) { resolve(); }
+        });
+      }
+
+      // Release mic ASAP — recording is over, transcription is just an HTTP call.
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      if (audioContextRef.current) {
+        try { audioContextRef.current.close(); } catch (e) {}
+      }
+      audioContextRef.current = null;
+      analyserRef.current = null;
+      mediaRecorderRef.current = null;
+
+      if (audioChunksRef.current.length === 0) {
+        throw new Error('Запись пуста');
+      }
+      const mime = audioMimeRef.current || 'audio/webm';
+      blob = new Blob(audioChunksRef.current, { type: mime });
+      audioChunksRef.current = [];
+
+      const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+      const text = await transcribeBlob(blob, 'recording.' + ext);
+
+      if (text) setText((prev) => (prev ? prev + ' ' : '') + text);
+      else alert('Расшифровка пустая. Попробуй записать ещё раз.');
+    } catch (err) {
+      console.error('Transcription failed:', err);
+      alert('Не получилось расшифровать: ' + err.message);
+    } finally {
+      setMode('idle');
+      setRecordingTime(0);
+      audioLevelRef.current = 0;
+    }
+  };
+
+  /* ============== CHAT ============== */
+  // Hits the local Express server, which proxies to Anthropic with the system prompt + base.
+  // Streams the response via SSE: server emits {type:'delta',text:'...'} for partial answer_text,
+  // then {type:'done', detected_manipulations:[...]}. We append text as it arrives → UI feels alive.
+  const startResponseFlow = async (userMessage, conversationHistory) => {
+    setPhase('thinking');
+    setActiveResponse('');
+
+    const apiMessages = [
+      ...conversationHistory.flatMap((ex) => [
+        { role: 'user', content: ex.user },
+        { role: 'assistant', content: ex.response },
+      ]),
+      { role: 'user', content: userMessage },
+    ];
+
+    abortControllerRef.current = new AbortController();
+    let firstDeltaSeen = false;
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: apiMessages }),
+        signal: abortControllerRef.current.signal,
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error('HTTP ' + res.status + ': ' + errText);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        // Split by SSE event boundary (blank line). Keep incomplete tail in buffer.
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop() ?? '';
+
+        for (const part of parts) {
+          const line = part.split('\n').find((l) => l.startsWith('data: '));
+          if (!line) continue;
+          let event;
+          try {
+            event = JSON.parse(line.slice(6));
+          } catch {
+            continue;
+          }
+
+          if (event.type === 'delta') {
+            if (!firstDeltaSeen) {
+              firstDeltaSeen = true;
+              setPhase('typing');
+            }
+            setActiveResponse((prev) => prev + event.text);
+          } else if (event.type === 'done') {
+            setPhase('done');
+            if (event.detected_manipulations && event.detected_manipulations.length) {
+              // TODO (next): render manipulation cards in chat
+              console.log('Detected manipulations:', event.detected_manipulations);
+            }
+          } else if (event.type === 'error') {
+            throw new Error(event.error || 'unknown error');
+          }
+        }
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') return; // Stop pressed; onStopThinking handled UI
+      setActiveResponse('Произошла ошибка: ' + err.message + '\n\nПроверь, что локальный сервер запущен на порту 3000.');
+      setPhase('done');
+    } finally {
+      abortControllerRef.current = null;
+    }
+  };
+
+  const onSend = () => {
+    const value = text.trim();
+    if (!value) return;
+    if ((phase === 'thinking' || phase === 'typing')) return;
+
+    // Snapshot the history we'll send to the API: includes any prior completed exchange.
+    let newHistory = history;
+    if (phase === 'done' && activeUser != null) {
+      newHistory = [...history, { user: activeUser, response: activeResponse }];
+      setHistory(newHistory);
+    }
+
+    setText('');
+    setActiveUser(value);
+    setActiveResponse('');
+    setCopied(false);
+    startResponseFlow(value, newHistory);
+  };
+
+  const onRegenerate = () => {
+    if (phase !== 'done' || !activeUser) return;
+    setCopied(false);
+    startResponseFlow(activeUser, history);
+  };
+
+  // Stop button (replaces Send while thinking). Cancels the in-flight response.
+  // - If we have a previous response (test from done, or regenerate-in-progress): restore done.
+  // - Otherwise (real first message mid-think): discard the active exchange entirely.
+  const onStopThinking = () => {
+    if (thinkingTimerRef.current) clearTimeout(thinkingTimerRef.current);
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    if (activeResponse) {
+      setPhase('done');
+    } else {
+      setPhase('none');
+      setActiveUser(null);
+      setActiveResponse('');
+    }
+  };
+
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(activeResponse);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch (e) {
+      console.warn('Copy failed:', e);
+    }
+  };
+
+  /* ============== FILE PICKERS (+ menu) ============== */
+  // Allow only what real voice memos / dictaphones produce, plus our own MediaRecorder.
+  // Browser MIME and OS extension can disagree (iOS Voice Memos = .m4a / audio/x-m4a, Android = .opus, Telegram = .ogg),
+  // so we check both MIME prefix and a small extension whitelist.
+  const ALLOWED_AUDIO_EXT = ['m4a','mp3','wav','ogg','opus','webm','aac','3gp','3gpp'];
+  const isAudioFile = (file) => {
+    if (!file) return false;
+    if (file.type && file.type.startsWith('audio/')) return true;
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    return ALLOWED_AUDIO_EXT.includes(ext);
+  };
+  const isImageFile = (file) => !!file && file.type && file.type.startsWith('image/');
+
+  const appendToInput = (label) => {
+    setText((prev) => (prev ? prev + ' ' : '') + label);
+  };
+
+  const onPickAudio = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!isAudioFile(file)) {
+      alert('Можно загрузить только аудио (m4a, mp3, wav, ogg, opus, webm, aac).');
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      alert('Файл больше 25 МБ — Whisper API его не примет. Сократи запись.');
+      return;
+    }
+    setPlusOpen(false);
+    setMode('transcribing');
+    try {
+      const text = await transcribeBlob(file, file.name);
+      if (text) setText((prev) => (prev ? prev + ' ' : '') + text);
+      else alert('Расшифровка пустая.');
+    } catch (err) {
+      console.error('Transcription failed:', err);
+      alert('Не получилось расшифровать файл: ' + err.message);
+    } finally {
+      setMode('idle');
+    }
+  };
+  const onPickImage = (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!isImageFile(file)) {
+      alert('Можно загрузить только изображение.');
+      return;
+    }
+    appendToInput('[скрин: ' + file.name + ']');
+  };
+
+  const formatTime = (s) => {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return m + ':' + String(sec).padStart(2, '0');
+  };
+
+  const hasText = text.trim().length > 0;
+  const inIdle = mode === 'idle';
+  const inRec = mode === 'recording';
+  const inTrans = mode === 'transcribing';
+
+  const hasChat = history.length > 0 || activeUser != null;
+  const ballSpinning = (phase === 'thinking' || phase === 'typing');
+
+  return (
+    <div className="page">
+
+      <header className="top-bar">
+        <button className="icon-btn" aria-label="Меню"><I.Menu /></button>
+        <div className="brand-top">
+          <span>Нить</span>
+          <svg width="22" height="14" viewBox="0 0 22 14" fill="none">
+            <path d="M0 7 C 6 1, 12 13, 22 4" stroke="var(--thread)" strokeWidth="1" strokeLinecap="round" />
+          </svg>
+        </div>
+        <button className="icon-btn" aria-label="Профиль"><I.Profile /></button>
+      </header>
+
+      <main
+        className={"canvas " + (hasChat ? 'has-chat' : 'empty')}
+        ref={chatScrollRef}>
+
+        {!hasChat && (
+          <h1 className="greeting">Рассказывай, что случилось?</h1>
+        )}
+
+        {hasChat && (
+          <>
+            {history.map((ex, idx) => (
+              <React.Fragment key={idx}>
+                <div className="msg-user"><div className="msg-user-bubble">{ex.user}</div></div>
+                <div className="ai-response">
+                  <div className="ai-response-text">{ex.response}</div>
+                </div>
+              </React.Fragment>
+            ))}
+
+            {activeUser != null && (
+              <>
+                <div className="msg-user"><div className="msg-user-bubble">{activeUser}</div></div>
+
+                {phase === 'thinking' && (
+                  <div className="ai-thinking">
+                    <span className="yarn-ball spinning"><I.YarnBall /></span>
+                    <span>Улавливаю нить диалога…</span>
+                  </div>
+                )}
+
+                {(phase === 'typing' || phase === 'done') && (
+                  <div className="ai-response">
+                    <div className="ai-response-text">
+                      {activeResponse}
+                    </div>
+                    {phase === 'done' && (
+                      <>
+                        <div className="ai-actions">
+                          <button onClick={onCopy} className={copied ? 'copied' : ''} title={copied ? 'Скопировано' : 'Копировать'} aria-label="Копировать">
+                            {copied ? <I.Check /> : <I.Copy />}
+                          </button>
+                          <button onClick={onRegenerate} title="Перегенерировать" aria-label="Перегенерировать">
+                            <I.Regen />
+                          </button>
+                        </div>
+                        <div className="ai-disclaimer">
+                          <span className="yarn-ball"><I.YarnBall /></span>
+                          <span>Отношения держатся на тонких нитях, аккуратней в решениях.</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </main>
+
+      {hasChat && (
+        <button
+          className={"scroll-down-btn" + (showScrollDown ? ' visible' : '')}
+          onClick={scrollChatToBottom}
+          aria-label="Прокрутить вниз">
+          <I.ArrowDown />
+        </button>
+      )}
+
+      <footer className="dock">
+        <div className={"input-pill" + ((inRec || inTrans) ? ' bar-mode' : '')}>
+
+          {inIdle && (
+            <>
+              <textarea
+                ref={inputRef}
+                className="message-input"
+                placeholder={hasChat ? "Дополни или задай новый вопрос…" : "Опиши ситуацию своими словами…"}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    onSend();
+                  }
+                }}
+                rows={1} />
+
+              <div className="pill-row">
+                <div className="plus-wrap" ref={plusRef}>
+                  <button
+                    className={"round-btn" + (plusOpen ? ' plus-rotate' : '')}
+                    aria-label={plusOpen ? "Закрыть меню" : "Добавить в чат"}
+                    onClick={() => setPlusOpen(!plusOpen)}>
+                    <I.Plus />
+                  </button>
+                </div>
+
+                <div className="pill-actions">
+                  <button className="round-btn" onClick={startRecording} aria-label="Записать голос" disabled={(phase === 'thinking' || phase === 'typing')}>
+                    <I.Mic />
+                  </button>
+                  {(phase === 'thinking' || phase === 'typing') ? (
+                    <button
+                      className="round-btn send-on"
+                      onClick={onStopThinking}
+                      aria-label="Остановить">
+                      <I.Stop />
+                    </button>
+                  ) : (
+                    <button
+                      className={"round-btn " + (hasText ? 'send-on' : 'send-off')}
+                      onClick={onSend}
+                      disabled={!hasText}
+                      aria-label="Отправить">
+                      <I.Send />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          {inRec && (
+            <div className="rec-bar">
+              <button className="rec-side-btn rec-cancel" onClick={cancelRecording} aria-label="Отменить запись"><I.X /></button>
+              <div className="rec-mid">
+                <div className="rec-waveform">
+                  <svg ref={waveSvgRef} preserveAspectRatio="none">
+                    <path ref={pathRef} stroke="var(--thread-light)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  </svg>
+                </div>
+                <span className="rec-timer">{formatTime(recordingTime)}</span>
+              </div>
+              <button className="rec-side-btn rec-confirm" onClick={finishRecording} aria-label="Закончить запись"><I.Check /></button>
+            </div>
+          )}
+
+          {inTrans && (
+            <div className="rec-bar">
+              <button className="rec-side-btn rec-cancel" onClick={cancelRecording} aria-label="Отменить"><I.X /></button>
+              <div className="rec-transcribing">Расшифровываю…</div>
+              <div className="rec-spinner" aria-hidden />
+            </div>
+          )}
+        </div>
+      </footer>
+
+      <div className={"sheet-backdrop" + (plusOpen ? ' open' : '')} onClick={() => setPlusOpen(false)} aria-hidden />
+
+      <div className={"sheet-panel" + (plusOpen ? ' open' : '')} role="dialog" aria-modal="true">
+        <div className="sheet-grab" />
+        <div className="sheet-header">
+          <button className="sheet-close" onClick={() => setPlusOpen(false)} aria-label="Закрыть"><I.X /></button>
+          <span className="sheet-title">Добавить в чат</span>
+        </div>
+        <div className="sheet-grid">
+          <button className="sheet-tile" onClick={() => { setPlusOpen(false); imageInputRef.current && imageInputRef.current.click(); }}>
+            <span className="tile-icon"><I.Image /></span>
+            <span className="tile-label">Добавить скрин переписки</span>
+          </button>
+          <button className="sheet-tile" onClick={() => { setPlusOpen(false); audioInputRef.current && audioInputRef.current.click(); }}>
+            <span className="tile-icon"><I.AudioFile /></span>
+            <span className="tile-label">Добавить запись разговора</span>
+          </button>
+        </div>
+      </div>
+
+      <input
+        ref={audioInputRef}
+        type="file"
+        accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.webm,.aac,.3gp,.3gpp"
+        onChange={onPickAudio}
+        style={{ display: 'none' }}
+        aria-hidden="true" />
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        onChange={onPickImage}
+        style={{ display: 'none' }}
+        aria-hidden="true" />
+
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
