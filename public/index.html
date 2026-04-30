@@ -450,6 +450,68 @@
   .sheet-tile .tile-icon { color: var(--bordo); display: flex; align-items: center; justify-content: center; }
   .sheet-tile .tile-icon svg { width: 26px; height: 26px; }
   .sheet-tile .tile-label { font-size: 14px; font-weight: 500; line-height: 1.25; max-width: 140px; }
+
+  /* ========== INTRO SPLASH ========== */
+  /* Full-bleed video with centered text on top. Whole thing fades out in one piece (~3s total). */
+  .intro {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--cream);
+    cursor: pointer;
+    overflow: hidden;
+    transition: opacity 600ms ease;
+  }
+  .intro.fade-out { opacity: 0; pointer-events: none; }
+
+  .intro-video {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    /* Slight downward shift so the wordmark below has its own breathing room */
+    object-position: center 70%;
+  }
+
+  .intro-text {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    /* Smaller padding-bottom → composition sits lower in the viewport */
+    padding: 24px 24px 80px;
+    text-align: center; color: var(--graphite);
+    pointer-events: none;
+    z-index: 1;
+    /* Pure opacity fade-in 1s after intro starts, over 800ms — no movement */
+    opacity: 0;
+    animation: introTextIn 800ms ease-out 1000ms forwards;
+  }
+  @keyframes introTextIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .intro-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(56px, 12vw, 104px);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .intro-thread {
+    display: block;
+    width: clamp(44px, 9.8vw, 65px);
+    height: auto;
+    /* Equal vertical breathing room above and below the thread */
+    margin: 10px 0;
+  }
+  .intro-subtitle {
+    font-family: 'Inter', sans-serif;
+    font-size: clamp(9.5px, 1.2vw, 11px);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--thread);
+    margin-top: 0;
+    line-height: 1.55;
+  }
 </style>
 </head>
 
@@ -616,7 +678,62 @@ function computeThreadPath(analyser, level, timeMs, width, height) {
 const API_URL = '/api/analyze';
 const TRANSCRIBE_URL = '/api/transcribe';
 
+function Intro({ onFinish }) {
+  const [fading, setFading] = useState(false);
+  const finishedRef = useRef(false);
+
+  const finish = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    setFading(true);
+    setTimeout(onFinish, 600); // matches CSS .intro transition duration
+  };
+
+  // Total intro: ~3.6s. Start fade-out at 3.0s → fully gone at 3.6s.
+  // Source video is ~10s; sped up to 2.5x so motion stays smooth and hands exit the frame in time.
+  useEffect(() => {
+    const t = setTimeout(finish, 3000);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <div className={"intro" + (fading ? ' fade-out' : '')} onClick={finish}>
+      <video
+        className="intro-video"
+        src="/assets/intro.mp4"
+        autoPlay
+        muted
+        playsInline
+        onLoadedMetadata={(e) => {
+          // Slower than before (was 3.3x) so motion feels calmer.
+          try { e.currentTarget.playbackRate = 2.5; } catch (err) {}
+        }}
+      />
+      <div className="intro-text">
+        <h1 className="intro-title">Нить</h1>
+        <svg className="intro-thread" viewBox="0 0 60 18" fill="none" aria-hidden="true">
+          <path d="M1 9 C 14 2, 30 17, 59 6" stroke="var(--thread)" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+        <p className="intro-subtitle">Платформа для распознавания<br />манипуляций</p>
+      </div>
+    </div>
+  );
+}
+
 function App() {
+  // Show splash only once per browser-tab session — refreshes during dev
+  // don't replay the intro every time. URL flag ?intro forces it back on for testing.
+  const [introDone, setIntroDone] = useState(() => {
+    try {
+      if (location.search.includes('intro')) return false;
+      return sessionStorage.getItem('introSeen') === '1';
+    } catch (e) { return false; }
+  });
+  const completeIntro = () => {
+    try { sessionStorage.setItem('introSeen', '1'); } catch (e) {}
+    setIntroDone(true);
+  };
+
   const [text, setText] = useState('');
   const [plusOpen, setPlusOpen] = useState(false);
 
@@ -1085,6 +1202,8 @@ function App() {
   const ballSpinning = (phase === 'thinking' || phase === 'typing');
 
   return (
+    <>
+    {!introDone && <Intro onFinish={completeIntro} />}
     <div className="page">
 
       <header className="top-bar">
@@ -1281,6 +1400,7 @@ function App() {
         aria-hidden="true" />
 
     </div>
+    </>
   );
 }
 
